@@ -1,0 +1,39 @@
+{
+  "agent_id": "cordoctor",
+  "config_path": "/root/cortesor/.openminion-cordoctor/cordoctor_agents.json",
+  "canonical_turn_path": [
+    "services/runtime/ingress.run_turn_payload",
+    "services/request_orchestrator.run_turn",
+    "GatewayService.run_once",
+    "BrainBridgeService.run_turn",
+    "BrainRunner.run"
+  ],
+  "registered_tool_count": 104,
+  "sample_tools": [
+    "agent.get",
+    "agent.list",
+    "browser",
+    "code.grep",
+    "code.patch",
+    "code.repo_index",
+    "code.repo_map",
+    "code.symbol_find"
+  ],
+  "capability_keys": [
+    "agent",
+    "mcp",
+    "modes",
+    "plugins",
+    "providers",
+    "thinking",
+    "tools"
+  ],
+  "submitted_turn_probe": {
+    "chunk_count": 12,
+    "chunk_kinds": [
+      "final_text",
+      "status"
+    ],
+    "final_text": "cordoctor: I couldn't provide a grounded current other answer because Missing live-data evidence for a freshness-sensitive answer.. Please retry with live data available so I can answer with sources and an exact date."
+  }
+}

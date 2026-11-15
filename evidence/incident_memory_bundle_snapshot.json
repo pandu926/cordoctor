@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "applied_fixes": [
+        "ensure_gitignore_env",
+        "fix_cortensor_session",
+        "fix_cortensor_timeouts",
+        "fix_portable_storage_path"
+      ],
+      "incident_title": "Cortensor session missing, timeout too short, and API key at risk",
+      "issue_codes": [
+        "CORTENSOR_SESSION_MISSING",
+        "CORTENSOR_TIMEOUT_HEADROOM_LOW",
+        "EMPTY_URN_CONTENT",
+        "ENV_NOT_GITIGNORED",
+        "NON_PORTABLE_STORAGE_PATH"
+      ],
+      "recommended_fix_codes": [
+        "ensure_gitignore_env",
+        "fix_cortensor_session",
+        "fix_cortensor_timeouts",
+        "fix_portable_storage_path"
+      ],
+      "recorded_at": "2026-11-15T20:02:52.558160+00:00",
+      "runbook_id": "rb-895e60f6",
+      "session_id": "cordoctor-4e3c53ad",
+      "verified": true
+    }
+  ],
+  "metadata": {
+    "application": "cordoctor",
+    "last_updated": "2026-11-15T20:02:52.558160+00:00",
+    "schema": "incident_runbook.v1",
+    "total_runbooks": 1
+  },
+  "version": "memory_bundle.v1"
+}
