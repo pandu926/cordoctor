@@ -1,12 +1,11 @@
 # Upstream Bug Report & Fix PR Status (`OpenMinion/openminion`)
 
-- **Filed Upstream Issue:** [`OpenMinion/openminion#766`](https://github.com/openminion/openminion/issues/766)
-- **Tested Fix Branch (Ready on Fork):** [`pandu926/openminion@fix/empty-storage-path-default`](https://github.com/pandu926/openminion/tree/fix/empty-storage-path-default) (commit `8d449a3d`, `7 passed` in `tests/test_ecc403_storage_session_env_owner.py`)
-- **PR Submission Protocol (Hackathon #5 Bonus Rule):**
-  1. Upstream issue `#766` has been opened with minimal reproduction, expected vs actual behavior, and root cause.
-  2. **Wait for an OpenMinion or Cortensor maintainer to acknowledge `#766` and confirm that a fix is in scope** (required by the Hackathon #5 Bonus rules).
-  3. Once acknowledged, open the Pull Request against `dev` via:
-     `https://github.com/openminion/openminion/compare/dev...pandu926:openminion:fix/empty-storage-path-default?expand=1`
+- **Filed & Maintainer-Confirmed Upstream Issue:** [`OpenMinion/openminion#766`](https://github.com/openminion/openminion/issues/766) (labeled `bug`, `area:config` — confirmed in scope by `@wireindevice`)
+- **Submitted Upstream Fix PR (`dev`):** [`OpenMinion/openminion#771`](https://github.com/openminion/openminion/pull/771) (`fix(storage): treat literal empty storage.path like omitted path (Refs #766)`, commit `0d0711fc`, validated with `make lint`, `make test-critical` 559 passed, and 40 storage/bootstrap regression tests in `tests/modules/storage/test_sqlite.py`)
+- **PR Submission Protocol (Hackathon #5 Bonus Rule — Completed):**
+  1. Upstream issue `#766` opened with minimal reproduction, expected vs actual behavior, and root cause.
+  2. Maintainer (`@wireindevice`) independently reproduced `#766` on `dev` (`c54cea30`) and confirmed the bounded `resolve_database_path` fix + config-to-storage bootstrap regression controls are in scope while preserving whitespace filenames (`"   "`).
+  3. Pull Request [`#771`](https://github.com/openminion/openminion/pull/771) submitted against `dev` (`Refs #766`) and linked on Issue `#766`.
 
 ---
 
@@ -69,7 +68,7 @@ sqlite3.OperationalError: unable to open database file
      )
  
 -    if database_path is None:
-+    if database_path is None or not str(database_path).strip():
++    if database_path is None or database_path == "":
          candidate = resolved_data_root / DEFAULT_DATABASE_PATH
      else:
          candidate = Path(database_path).expanduser()

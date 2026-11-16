@@ -6,12 +6,12 @@ Building **CorDoctor** on **OpenMinion `0.1.22`** against a live OpenAI-compatib
 
 ## 1. High-Priority SDK & Runtime Improvements
 
-### 1.1 Normalize Blank `storage.path` (`""`) to `DEFAULT_DATABASE_PATH` (Fast 3-Line Fix)
+### 1.1 Treat Literal Empty `storage.path` (`""`) Like `None` (`DEFAULT_DATABASE_PATH`)
 * **Problem:** `openminion setup` writes an absolute host path into `storage.path` (e.g. `/Users/alice/.openminion/state/openminion.db`). Builders naturally set `"storage": {"path": ""}` before committing `agents.json`—matching `"memory_root_path": ""` and `"telemetry_db_path": ""`—which currently crashes `APIRuntime.from_config_path()` with `sqlite3.OperationalError: unable to open database file`.
 * **Actionable Fix:**
-  1. In `src/openminion/modules/storage/runtime/sqlite.py` (`resolve_database_path`), treat blank/whitespace strings identically to `None`:
+  1. In `src/openminion/modules/storage/runtime/sqlite.py` (`resolve_database_path`), treat the literal empty string identically to `None` while keeping valid filenames containing whitespace intact:
      ```python
-     if database_path is None or not str(database_path).strip():
+     if database_path is None or database_path == "":
          candidate = resolved_data_root / DEFAULT_DATABASE_PATH
      ```
   2. Have `openminion setup` write `"path": "state/openminion.db"` (or `""`) when the database resides under default `OPENMINION_DATA_ROOT`, making generated `agents.json` files git-portable by default.

@@ -13,8 +13,8 @@ This file contains copy-pasteable text for both your **DoraHacks BUIDL** submiss
 - **OpenMinion Fork (Starred & Cloned):** https://github.com/pandu926/openminion
 - **Building Blocks Tested:** https://github.com/pandu926/cordoctor/blob/main/docs/BUILDING_BLOCKS_TESTED.md
 - **What We Learned (Product Feedback):** https://github.com/pandu926/cordoctor/blob/main/docs/WHAT_WE_LEARNED.md
-- **Upstream Bug Report (Bonus):** https://github.com/openminion/openminion/issues/766
-- **Prepared Fix Branch (Submit PR once `#766` is acknowledged):** https://github.com/pandu926/openminion/tree/fix/empty-storage-path-default
+- **Upstream Bug Report (Bonus — Confirmed by Maintainer):** https://github.com/openminion/openminion/issues/766
+- **Upstream Fix PR (Bonus — Submitted to `dev`):** https://github.com/openminion/openminion/pull/771
 
 ---
 
@@ -51,7 +51,7 @@ Builders wiring OpenMinion `0.1.x` to Cortensor Router (`/api/v2/completions`), 
 - **Building Blocks Tested:** https://github.com/pandu926/cordoctor/blob/main/docs/BUILDING_BLOCKS_TESTED.md
 - **What We Learned:** https://github.com/pandu926/cordoctor/blob/main/docs/WHAT_WE_LEARNED.md
 - **Live Sanitized Run Evidence:** https://github.com/pandu926/cordoctor/tree/main/evidence
-- **Upstream Bug Report (`#766`):** https://github.com/openminion/openminion/issues/766
+- **Upstream Bug Report & Fix PR (Bonus):** Issue https://github.com/openminion/openminion/issues/766 · Fix PR https://github.com/openminion/openminion/pull/771
 
 ---
 
@@ -76,5 +76,5 @@ Use this template when opening your submission PR to the dedicated Cortensor Hac
 - **Demo Video (1m 54s, 1080p):** https://github.com/pandu926/cordoctor/releases/download/v0.1.0/cordoctor_demo.mp4 (Release: https://github.com/pandu926/cordoctor/releases/tag/v0.1.0)
 - **Building Blocks Tested:** https://github.com/pandu926/cordoctor/blob/main/docs/BUILDING_BLOCKS_TESTED.md
 - **What We Learned:** https://github.com/pandu926/cordoctor/blob/main/docs/WHAT_WE_LEARNED.md
-- **Bonus — Original Upstream Bug Report:** https://github.com/openminion/openminion/issues/766 (Fix branch ready at https://github.com/pandu926/openminion/tree/fix/empty-storage-path-default — awaiting maintainer scope confirmation before opening PR per Hackathon #5 rules)
+- **Bonus — Maintainer-Confirmed Upstream Bug Report & Fix PR:** Issue https://github.com/openminion/openminion/issues/766 · Fix PR https://github.com/openminion/openminion/pull/771 (acknowledged in scope on `dev` and submitted with config-to-storage bootstrap regression tests)
 ```
