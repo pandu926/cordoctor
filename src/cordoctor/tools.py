@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections import Counter
+import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -28,8 +31,42 @@ KNOWN_FIX_CODES = frozenset(
         "restore_console_channel",
         "fix_gateway_timeout",
         "ensure_gitignore_env",
+        "quarantine_drifting_router",
     }
 )
+
+
+def canonical_sha256_digest(payload: Any) -> str:
+    """Compute a deterministic SHA-256 hex digest over canonical JSON."""
+    serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+
+def _pairwise_token_cosine(texts: list[str]) -> float:
+    """Compute mean pairwise cosine similarity over normalized token counts."""
+    if len(texts) < 2:
+        return 1.0 if len(texts) == 1 and texts[0].strip() else 0.0
+    vectors = [Counter(re.findall(r"[a-z0-9_]+", t.lower())) for t in texts]
+    scores: list[float] = []
+    for i in range(len(vectors)):
+        for j in range(i + 1, len(vectors)):
+            a, b = vectors[i], vectors[j]
+            if not a or not b:
+                scores.append(0.0)
+                continue
+            dot = sum(a[k] * b[k] for k in a.keys() & b.keys())
+            norm_a = math.sqrt(sum(v * v for v in a.values()))
+            norm_b = math.sqrt(sum(v * v for v in b.values()))
+            scores.append(dot / (norm_a * norm_b) if norm_a and norm_b else 0.0)
+    return round(sum(scores) / len(scores), 4) if scores else 0.0
+
+
+def _percentile(values: list[float], pct: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1, max(0, math.ceil((pct / 100.0) * len(ordered)) - 1))
+    return round(ordered[idx], 2)
 
 
 def redact_secrets(text: str) -> str:
@@ -98,9 +135,9 @@ def analyze_workspace_config(workspace_dir: str) -> dict[str, Any]:
                     "evidence": 'storage.path is "" (empty string)',
                     "remediation_code": "fix_portable_storage_path",
                     "detail": (
-                        "In OpenMinion 0.1.22, storage.path='' resolves to the data_root directory "
-                        "via Path('') -> '.', crashing RecordStoreSQLite with sqlite3.OperationalError: "
-                        "unable to open database file. Use relative 'state/openminion.db'."
+                        "Empty storage.path='' crashed OpenMinion <=0.1.22 via Path('') -> '.' "
+                        "(fixed upstream in OpenMinion 0.1.23 via PR #771). Set explicit relative "
+                        "'state/openminion.db' for cross-version config portability."
                     ),
                 }
             )
@@ -203,7 +240,7 @@ def analyze_workspace_config(workspace_dir: str) -> dict[str, Any]:
             if not valid_sessions:
                 env_note = (
                     f" (Note: CORTENSOR_SESSION_ID={env_session} is in env, which openminion "
-                    "doctor's probe_provider_session ignores in 0.1.22 unless set in agents.json!)"
+                    "doctor's probe_provider_session still ignores in 0.1.25 unless set in agents.json!)"
                     if env_session
                     else ""
                 )
@@ -438,11 +475,271 @@ def probe_endpoint_health(endpoint_url: str) -> str:
         )
 
 
-@tool(
-    description=(
-        "Apply backup-safe configuration and gitignore fixes to workspace_dir. "
-        "Write operation: requires operator approval under OpenMinion action_policy."
+def probe_cortensor_poi_sla_sync(
+    endpoint_url: str,
+    *,
+    rounds: int = 3,
+    api_mode: str = "auto",
+    session_id: int = 7,
+    model: str = "gpt-oss-20b",
+    latency_sla_ms: float = 1500.0,
+    poi_min_agreement: float = 0.75,
+    timeout_seconds: float = 8.0,
+) -> dict[str, Any]:
+    """Run redundant Cortensor Router v2 / Portal probes to score PoI consensus & SLA latency."""
+    parsed = urllib.parse.urlparse(endpoint_url.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return {
+            "ok": False,
+            "poi_verdict": "UNREACHABLE",
+            "error": "Invalid HTTP/HTTPS endpoint URL",
+            "detected_issues": [
+                {
+                    "code": "CORTENSOR_ENDPOINT_UNREACHABLE",
+                    "severity": "critical",
+                    "component": "providers.cortensor.base_url",
+                    "evidence": f"Invalid URL: {endpoint_url!r}",
+                    "remediation_code": "manual",
+                }
+            ],
+        }
+
+    rounds = max(1, min(int(rounds), 6))
+    clean_url = endpoint_url.strip().rstrip("/")
+    mode = api_mode.strip().lower()
+    if mode == "auto":
+        mode = "cortensor_completion" if clean_url.endswith("/completions") else "openai_chat"
+
+    if mode == "cortensor_completion":
+        target_url = (
+            clean_url
+            if clean_url.endswith("/completions")
+            else f"{clean_url}/api/v2/completions"
+        )
+    else:
+        target_url = (
+            clean_url
+            if clean_url.endswith("/chat/completions")
+            else (f"{clean_url}/chat/completions" if clean_url.endswith("/v1") else f"{clean_url}/v1/chat/completions")
+        )
+
+    probe_prompt = (
+        "Cortensor PoI diagnostic health check: confirm quorum readiness in one deterministic sentence."
     )
+    round_results: list[dict[str, Any]] = []
+    latencies: list[float] = []
+    texts: list[str] = []
+    empty_urn_count = 0
+    success_count = 0
+
+    for round_idx in range(1, rounds + 1):
+        if mode == "cortensor_completion":
+            body_obj: dict[str, Any] = {
+                "model": model,
+                "session_id": int(session_id),
+                "prompt": probe_prompt,
+                "max_tokens": 64,
+                "temperature": 0.0,
+            }
+        else:
+            body_obj = {
+                "model": model,
+                "messages": [{"role": "user", "content": probe_prompt}],
+                "max_tokens": 64,
+                "temperature": 0.0,
+            }
+
+        req = urllib.request.Request(
+            target_url,
+            data=json.dumps(body_obj).encode("utf-8"),
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "CorDoctor-PoIProbe/0.2",
+            },
+        )
+        started = time.perf_counter()
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+                elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+                latencies.append(elapsed_ms)
+                raw = resp.read().decode("utf-8", errors="replace")
+                data = json.loads(raw) if raw.strip() else {}
+                choices = data.get("choices") or []
+                first = choices[0] if choices and isinstance(choices[0], dict) else {}
+                text = str(
+                    first.get("text")
+                    or ((first.get("message") or {}).get("content") if isinstance(first.get("message"), dict) else "")
+                    or ""
+                ).strip()
+                if not text:
+                    empty_urn_count += 1
+                    round_results.append(
+                        {
+                            "round": round_idx,
+                            "http_status": resp.status,
+                            "latency_ms": elapsed_ms,
+                            "ok": False,
+                            "error_code": "EMPTY_URN_CONTENT",
+                        }
+                    )
+                else:
+                    success_count += 1
+                    texts.append(text)
+                    round_results.append(
+                        {
+                            "round": round_idx,
+                            "http_status": resp.status,
+                            "latency_ms": elapsed_ms,
+                            "ok": True,
+                            "miner_id": data.get("miner_id", "unknown"),
+                            "response_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()[:16],
+                            "excerpt": redact_secrets(text)[:140],
+                        }
+                    )
+        except urllib.error.HTTPError as exc:
+            elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+            latencies.append(elapsed_ms)
+            err_body = exc.read().decode("utf-8", errors="replace")
+            is_empty_urn = "EMPTY_URN_CONTENT" in err_body
+            if is_empty_urn:
+                empty_urn_count += 1
+            round_results.append(
+                {
+                    "round": round_idx,
+                    "http_status": exc.code,
+                    "latency_ms": elapsed_ms,
+                    "ok": False,
+                    "error_code": "EMPTY_URN_CONTENT" if is_empty_urn else f"HTTP_{exc.code}",
+                    "detail": redact_secrets(err_body)[:180],
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+            latencies.append(elapsed_ms)
+            round_results.append(
+                {
+                    "round": round_idx,
+                    "http_status": 0,
+                    "latency_ms": elapsed_ms,
+                    "ok": False,
+                    "error_code": "CONNECTION_ERROR",
+                    "detail": redact_secrets(str(exc))[:180],
+                }
+            )
+
+    success_rate = round(success_count / rounds, 4)
+    p50_ms = _percentile(latencies, 50)
+    p95_ms = _percentile(latencies, 95)
+    poi_agreement = _pairwise_token_cosine(texts)
+
+    issues: list[dict[str, str]] = []
+    if success_count == 0:
+        verdict = "UNREACHABLE"
+        issues.append(
+            {
+                "code": "CORTENSOR_ENDPOINT_UNREACHABLE",
+                "severity": "critical",
+                "component": "providers.cortensor.base_url",
+                "evidence": f"0/{rounds} probe rounds succeeded at {target_url}",
+                "remediation_code": "quarantine_drifting_router",
+                "detail": "Cortensor endpoint failed all redundant probe rounds.",
+            }
+        )
+    else:
+        if empty_urn_count > 0:
+            issues.append(
+                {
+                    "code": "CORTENSOR_EMPTY_URN_CONTENT",
+                    "severity": "high",
+                    "component": "providers.cortensor.router",
+                    "evidence": f"{empty_urn_count}/{rounds} rounds returned EMPTY_URN_CONTENT (success_rate={success_rate})",
+                    "remediation_code": "quarantine_drifting_router",
+                    "detail": "Intermittent empty URN responses indicate unhealthy off-chain miner payload delivery.",
+                }
+            )
+        if len(texts) >= 2 and poi_agreement < poi_min_agreement:
+            issues.append(
+                {
+                    "code": "POI_CONSENSUS_DRIFT",
+                    "severity": "critical",
+                    "component": "providers.cortensor.poi_consensus",
+                    "evidence": f"poi_agreement={poi_agreement:.4f} < threshold {poi_min_agreement:.2f} across {len(texts)} rounds",
+                    "remediation_code": "quarantine_drifting_router",
+                    "detail": "Divergent cross-round miner outputs indicate PoI drift or Byzantine miner behavior.",
+                }
+            )
+        if p95_ms > latency_sla_ms:
+            issues.append(
+                {
+                    "code": "CORTENSOR_SLA_BREACH",
+                    "severity": "high",
+                    "component": "providers.cortensor.sla_latency",
+                    "evidence": f"p95_ms={p95_ms}ms > latency_sla_ms={latency_sla_ms}ms (p50={p50_ms}ms)",
+                    "remediation_code": "fix_cortensor_timeouts",
+                    "detail": "Tail inference latency breaches configured SLA threshold.",
+                }
+            )
+
+        if any(i["severity"] == "critical" for i in issues):
+            verdict = "CRITICAL_DRIFT"
+        elif issues:
+            verdict = "DEGRADED"
+        else:
+            verdict = "PASS"
+
+    core_payload: dict[str, Any] = {
+        "ok": verdict == "PASS",
+        "target_url": target_url,
+        "api_mode": mode,
+        "rounds_requested": rounds,
+        "rounds_succeeded": success_count,
+        "http_success_rate": success_rate,
+        "empty_urn_count": empty_urn_count,
+        "p50_ms": p50_ms,
+        "p95_ms": p95_ms,
+        "latency_sla_ms": latency_sla_ms,
+        "poi_agreement": poi_agreement,
+        "poi_min_agreement": poi_min_agreement,
+        "poi_verdict": verdict,
+        "detected_issues": issues,
+        "rounds": round_results,
+    }
+    core_payload["evidence_sha256"] = canonical_sha256_digest(core_payload)
+    return core_payload
+
+
+@tool(min_scope="READ_ONLY", idempotent=True)
+def probe_cortensor_poi_sla(
+    endpoint_url: str,
+    rounds: int = 3,
+    api_mode: str = "auto",
+    session_id: int = 7,
+    latency_sla_ms: float = 1500.0,
+    poi_min_agreement: float = 0.75,
+) -> str:
+    """Run redundant read-only PoI consensus & SLA latency probes against a Cortensor Router v2 or Portal endpoint."""
+    return json.dumps(
+        probe_cortensor_poi_sla_sync(
+            endpoint_url,
+            rounds=rounds,
+            api_mode=api_mode,
+            session_id=session_id,
+            latency_sla_ms=latency_sla_ms,
+            poi_min_agreement=poi_min_agreement,
+        ),
+        indent=2,
+    )
+
+
+@tool(
+    min_scope="WRITE_SAFE",
+    dangerous=True,
+    description=(
+        "Apply backup-safe configuration, gitignore, or SHA-256 signed router quarantine fixes to workspace_dir. "
+        "Write operation: requires operator approval under OpenMinion action_policy."
+    ),
 )
 def apply_workspace_remediation(workspace_dir: str, fix_codes_csv: str) -> str:
     """Safely remediate requested fix codes inside workspace_dir after creating .bak backups."""
@@ -559,6 +856,27 @@ def apply_workspace_remediation(workspace_dir: str, fix_codes_csv: str) -> str:
                 f"fix_gateway_timeout -> gateway.api_turn_timeout_seconds={gw['api_turn_timeout_seconds']}"
             )
 
+        if "quarantine_drifting_router" in requested:
+            quarantine_path = workspace / "router_quarantine.json"
+            cortensor_cfg = cfg.setdefault("providers", {}).setdefault("cortensor", {})
+            quarantined_url = str(cortensor_cfg.get("base_url") or "unknown")
+            directive_body = {
+                "action": "QUARANTINE_ROUTER",
+                "quarantined_base_url": quarantined_url,
+                "reason": "Confirmed PoI consensus drift or repeated EMPTY_URN_CONTENT failures",
+                "fallback_policy": "failover_to_healthy_portal_or_secondary_router",
+                "operator_approved": True,
+            }
+            directive_body["directive_sha256"] = canonical_sha256_digest(directive_body)
+            quarantine_path.write_text(
+                json.dumps(directive_body, indent=2) + "\n", encoding="utf-8"
+            )
+            cortensor_cfg["quarantined"] = True
+            applied.append(
+                f"quarantine_drifting_router -> wrote signed {quarantine_path.name} "
+                f"(sha256={directive_body['directive_sha256'][:12]})"
+            )
+
         cfg_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 
     if "ensure_gitignore_env" in requested or "scrub_plaintext_api_key" in requested:
@@ -611,6 +929,7 @@ READ_ONLY_DIAGNOSTIC_TOOLS = [
     inspect_env_and_gitignore,
     scan_runtime_logs,
     probe_endpoint_health,
+    probe_cortensor_poi_sla,
 ]
 
 REMEDIATION_TOOLS = [

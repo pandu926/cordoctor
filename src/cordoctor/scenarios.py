@@ -32,6 +32,14 @@ SCENARIOS: dict[str, dict[str, str]] = {
             "write @tool stalls."
         ),
     },
+    "poi-consensus-drift": {
+        "title": "Cortensor Router v2 PoI Consensus Drift & Quarantine Remediation",
+        "description": (
+            "Simulates a Cortensor Router v2 deployment experiencing Byzantine/drifting miner "
+            "outputs across redundant PoI rounds (cosine agreement < 0.75) alongside missing "
+            "session_id and .gitignore gaps, requiring approval-gated SHA-256 router quarantine."
+        ),
+    },
 }
 
 
@@ -195,6 +203,60 @@ def materialize_scenario(scenario_name: str, target_dir: str | Path) -> Path:
             "2026-11-15T12:21:30Z INFO policy respond_kind=policy_confirmation_prompt "
             "bare @tool paused awaiting operator approval\n"
             "2026-11-15T12:22:10Z WARN httpx HTTP/1.1 429 Too Many Requests (Retry-After: 5)\n",
+            encoding="utf-8",
+        )
+
+    elif scenario_name == "poi-consensus-drift":
+        cfg = {
+            "default_agent": "cortensor-poi-guard",
+            "enabled_channels": ["console"],
+            "enabled_plugins": ["validate"],
+            "gateway": {
+                "host": "127.0.0.1",
+                "port": 18789,
+                "api_turn_timeout_seconds": 120,
+            },
+            "agents": {
+                "cortensor-poi-guard": {
+                    "name": "cortensor-poi-guard",
+                    "provider": "cortensor",
+                    "default_channel": "console",
+                    "role": "Cortensor Mainnet Alpha PoI Monitored Agent",
+                }
+            },
+            "providers": {
+                "cortensor": {
+                    "api_key": "",
+                    "api_key_env": "CORTENSOR_API_KEY",
+                    "api_mode": "cortensor_completion",
+                    "base_url": "http://127.0.0.1:8080/api/v2/completions",
+                    "model": "gpt-oss-20b",
+                    "session_id": 0,
+                    "session_ids": [],
+                    "dedicated_session_ids": [],
+                    "ephemeral_session_ids": [],
+                    "precommit_timeout_seconds": 300,
+                    "timeout_seconds": 420,
+                    "transport_timeout_buffer_seconds": 30,
+                    "tool_call_strategy": "hybrid",
+                }
+            },
+            "storage": {
+                "backend": "sqlite",
+                "path": "state/openminion.db",
+            },
+        }
+        (ws / "agents.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        (ws / ".env").write_text(
+            "CORTENSOR_API_KEY=cor_demo_placeholder_not_real\nCORTENSOR_SESSION_ID=7\n",
+            encoding="utf-8",
+        )
+        (ws / ".gitignore").write_text("__pycache__/\n.venv/\n", encoding="utf-8")
+        (ws / "logs" / "poi-router.log").write_text(
+            "2026-12-06T10:12:01Z WARN llm.cortensor code=EMPTY_URN_CONTENT "
+            "miner off-chain URN payload empty on round=2\n"
+            "2026-12-06T10:12:08Z ERROR health.probe id=provider.cortensor.session_id "
+            "Cortensor completion mode requires at least one valid session id\n",
             encoding="utf-8",
         )
 

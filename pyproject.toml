@@ -4,17 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cordoctor"
-version = "0.1.0"
-description = "Cortensor & OpenMinion Runtime Diagnostics + Approval-Gated Remediation Agent (Cortensor Hackathon #5)"
+version = "0.2.0"
+description = "Cortensor & OpenMinion 0.1.25 Runtime Diagnostics, PoI Consensus Probe, Manifest Plugin & Approval-Gated Remediation Agent (Cortensor Hackathon #5)"
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [
   { name = "pandu926" }
 ]
 keywords = ["cortensor", "openminion", "agent", "diagnostics", "runbook", "remediation"]
 dependencies = [
-  "openminion>=0.1.22,<0.2.0",
+  "openminion>=0.1.25,<0.2.0",
   "pydantic>=2.7.0",
   "rich>=13.7.0",
 ]

@@ -1,5 +1,5 @@
-"""CorDoctor — Cortensor & OpenMinion Runtime Diagnostics + Approval-Gated Remediation Agent."""
+"""CorDoctor — Cortensor & OpenMinion 0.1.25 Runtime Diagnostics, PoI Probe & Remediation Agent."""
 
-from __future__ import annotations
+__version__ = "0.2.0"
 
-__version__ = "0.1.0"
+__all__ = ["__version__"]
