@@ -18,9 +18,12 @@ When a developer's `agents.json`, `.env`, Cortensor Router v2 (`/api/v2/completi
 5. Verifies resolution in the **same durable `session_id`**, extracts OpenMinion `0.1.25`'s native **Session Timeline (`build_timeline`)** & **ControlPlane Durable Audit** telemetry, signs the receipt with a canonical **SHA-256 digest**, and exports a **Zero-Install Interactive HTML Diagnostic Workbench**.
 
 ### Interactive Workbench & Demo Video
-- **Zero-Install Interactive HTML Workbench:** [`docs/index.html`](docs/index.html) (GitHub Pages: `https://pandu926.github.io/cordoctor/`)
-- **Demo Video (1m 54s · 1080p Narrated Real Model-Backed Run):** [Download MP4 (`cordoctor_demo.mp4`)](https://github.com/pandu926/cordoctor/releases/download/v0.1.0/cordoctor_demo.mp4) · [Release `v0.1.0`](https://github.com/pandu926/cordoctor/releases/tag/v0.1.0)
-- **Merged Upstream Contribution (Bonus):** Issue [`OpenMinion/openminion#766`](https://github.com/openminion/openminion/issues/766) → Merged Fix PR [`OpenMinion/openminion#771`](https://github.com/openminion/openminion/pull/771) (`3034d440`, 18/18 CI green) → **Shipped in official PyPI `openminion 0.1.23`**.
+- **Zero-Install Interactive HTML Workbench (Live HTTP 200):** [Open Live Workbench](https://htmlpreview.github.io/?https://github.com/pandu926/cordoctor/blob/main/docs/index.html) (source: [`docs/index.html`](docs/index.html))
+- **Demo Video (`v0.2.0` · 1080p Narrated Editorial Run):** [Download MP4 (`cordoctor_v0.2.0_demo.mp4`)](https://github.com/pandu926/cordoctor/releases/download/v0.2.0/cordoctor_v0.2.0_demo.mp4) · [Release `v0.2.0`](https://github.com/pandu926/cordoctor/releases/tag/v0.2.0)
+- **Upstream OpenMinion Contributions (Bonus — 1 Merged & Shipped + 2 Maintainer-Invited Active PRs):**
+  - **Shipped in `openminion 0.1.23`:** Issue [`#766`](https://github.com/openminion/openminion/issues/766) → **Merged PR [`#771`](https://github.com/openminion/openminion/pull/771)** (`3034d440`, 18/18 CI green) — literal empty `storage.path=""` default resolution.
+  - **Maintainer-Verified & Submitted to `dev`:** Issue [`#1028`](https://github.com/openminion/openminion/issues/1028) → **PR [`#1033`](https://github.com/openminion/openminion/pull/1033)** — Cortensor env overrides in `probe_provider_session()` (`doctor`, `/health`, `onboarding`).
+  - **Maintainer-Verified & Submitted to `dev`:** Issue [`#1029`](https://github.com/openminion/openminion/issues/1029) → **PR [`#1034`](https://github.com/openminion/openminion/pull/1034)** — bounded `approval.requested` / `approval.resolved` projection in `session_timeline`.
 
 ---
 
@@ -128,12 +131,12 @@ export OPENMINION_PLUGIN_PATHS="/path/to/cordoctor/plugins"
 | Checklist Requirement | Location in Repository |
 | :--- | :--- |
 | **OpenMinion `0.1.25` SDK Workflow Explanation** | [README.md](#openminion-0125-sdk-architecture--workflow) & [`src/cordoctor/engine.py`](src/cordoctor/engine.py) |
-| **Zero-Install Interactive HTML Workbench** | [`docs/index.html`](docs/index.html) (`cordoctor export-workbench`) |
-| **1–5 Minute Demo Video (`1m54s`, 1080p)** | [Release `v0.1.0`](https://github.com/pandu926/cordoctor/releases/tag/v0.1.0) · [Direct MP4](https://github.com/pandu926/cordoctor/releases/download/v0.1.0/cordoctor_demo.mp4) |
+| **Zero-Install Interactive HTML Workbench** | [Open Live Workbench](https://htmlpreview.github.io/?https://github.com/pandu926/cordoctor/blob/main/docs/index.html) · [`docs/index.html`](docs/index.html) |
+| **1–5 Minute Editorial Demo Video (`v0.2.0`, 1080p)** | [Release `v0.2.0`](https://github.com/pandu926/cordoctor/releases/tag/v0.2.0) · [Direct MP4](https://github.com/pandu926/cordoctor/releases/download/v0.2.0/cordoctor_v0.2.0_demo.mp4) |
 | **Reusable Manifest Plugin (`0.1.25`)** | [`plugins/cordoctor_plugin.py`](plugins/cordoctor_plugin.py) · [`plugins/cordoctor_plugin.manifest.json`](plugins/cordoctor_plugin.manifest.json) |
 | **Building Blocks Tested (`0.1.22 → 0.1.25`)** | [`docs/BUILDING_BLOCKS_TESTED.md`](docs/BUILDING_BLOCKS_TESTED.md) |
 | **What We Learned (Actionable Feedback)** | [`docs/WHAT_WE_LEARNED.md`](docs/WHAT_WE_LEARNED.md) |
-| **Upstream Bug Report & Merged Fix PR (Bonus)** | Issue [`#766`](https://github.com/openminion/openminion/issues/766) · **Merged PR [`#771`](https://github.com/openminion/openminion/pull/771)** (shipped in `openminion 0.1.23`) |
+| **Upstream Bug Reports & Fix PRs (Bonus)** | **Merged & Shipped (`v0.1.23`):** [`#766`](https://github.com/openminion/openminion/issues/766) / [`#771`](https://github.com/openminion/openminion/pull/771) · **Verified & Open on `dev`:** [`#1028`](https://github.com/openminion/openminion/issues/1028) / [`#1033`](https://github.com/openminion/openminion/pull/1033), [`#1029`](https://github.com/openminion/openminion/issues/1029) / [`#1034`](https://github.com/openminion/openminion/pull/1034) |
 | **Sanitized Live Run Evidence (`JSON`)** | [`evidence/`](evidence/) (`demo_poi_drift_quarantine_run.json`, `demo_cortensor_router_run.json`, `demo_policy_denied_run.json`, `demo_recurring_memory_match.json`, `runtime_xray_probe.json`) |
 | **Automated Reproducible Tests** | [`tests/test_cordoctor.py`](tests/test_cordoctor.py) (`17 offline + 1 live`) |
 | **Project Status & Release Notes** | [`STATUS.md`](STATUS.md) · [`RELEASE.md`](RELEASE.md) |

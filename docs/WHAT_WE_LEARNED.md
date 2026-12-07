@@ -28,10 +28,14 @@ Building **CorDoctor (`v0.1.0` → `v0.2.0`)** across **OpenMinion `0.1.22` thro
 
 ## 2. Cortensor Builder & Operational Workflow Improvements
 
-### 2.1 Align `openminion doctor`'s `probe_provider_session` With `resolve_cortensor_runtime_config()` (`Still Open in 0.1.25`)
-* **Problem:** Verified still present in `openminion==0.1.25` (`src/openminion/services/health/probes.py`): `_resolve_cortensor_session_candidates(config)` ignores `CORTENSOR_SESSION_ID` set via `.env`/environment, causing `openminion doctor --json` to fail even when `CortensorProvider` works at runtime.
-* **Actionable Fix:** Resolve Cortensor session candidates through `resolve_cortensor_runtime_config(config)` in both `probe_provider_session` and `probe_provider_key`.
+### 2.1 [Fix PR `#1033` Open on `dev`] Align `openminion doctor`'s `probe_provider_session` With `resolve_cortensor_runtime_config()`
+* **Problem:** Verified in `openminion==0.1.25` (`src/openminion/services/health/probes.py`): `_resolve_cortensor_session_candidates(config)` ignored `CORTENSOR_SESSION_ID` / `CORTENSOR_API_MODE` / `CORTENSOR_BASE_URL` set via `.env`/environment, causing `openminion doctor --json` and health probes to fail even when `CortensorProvider` worked at runtime.
+* **Action Taken:** Filed maintainer-verified Issue [`#1028`](https://github.com/openminion/openminion/issues/1028) and submitted Fix PR [`#1033`](https://github.com/openminion/openminion/pull/1033) against `dev` (`openminion/openminion`), delegating `probe_provider_session()` to `resolve_cortensor_runtime_config()` via the `openminion.modules.llm` public facade (`CI/lint` green).
 
-### 2.2 Add Built-In Cortensor PoI & Timeout-Headroom Health Probes
+### 2.2 [Fix PR `#1034` Open on `dev`] Project Durable Approval Lifecycle Events in `session_timeline`
+* **Problem:** Verified in `openminion==0.1.25` (`src/openminion/cli/session_timeline.py`): `build_timeline()` and `group_approval_events()` missed durable `approval.requested` and `approval.resolved` events (`kind="event"`, payload `status`/`decision`), leaving approval gates invisible in post-run session timelines.
+* **Action Taken:** Filed maintainer-verified Issue [`#1029`](https://github.com/openminion/openminion/issues/1029) and submitted Fix PR [`#1034`](https://github.com/openminion/openminion/pull/1034) against `dev`, projecting both canonical approval event families into `build_timeline()` (`CI/lint` and `CI/test (3.11 & 3.12)` green).
+
+### 2.3 Add Built-In Cortensor PoI & Timeout-Headroom Health Probes
 * **Observation:** Builders running Cortensor Router v2 (`/api/v2/completions`) need to guard against three recurring failure modes: (1) `timeout_seconds < precommit_timeout_seconds + 60`, (2) intermittent `EMPTY_URN_CONTENT` miner responses, and (3) cross-round Proof-of-Inference (PoI) divergence (`poi_agreement < 0.75`).
 * **Recommendation:** Incorporate CorDoctor's `plugin.cordoctor.probe_poi_sla` pattern or a native `provider.cortensor.timeout_budget` check into `openminion doctor`, and expose a helper to bridge `MemoryBundle` directly into `APIRuntime` (`runtime.export_memory_bundle()` / `runtime.import_memory_bundle()`).

@@ -7,15 +7,17 @@ This file contains copy-pasteable text for both your **DoraHacks BUIDL** submiss
 ## 1. Key Live Links
 
 - **Public Source Repository (`v0.2.0`, MIT):** https://github.com/pandu926/cordoctor
-- **Zero-Install Interactive HTML Workbench:** https://pandu926.github.io/cordoctor/ (source: [`docs/index.html`](index.html))
-- **1–5 Minute Demo Video (`1m54s`, 1080p Narrated MP4):**
-  - Direct MP4: https://github.com/pandu926/cordoctor/releases/download/v0.1.0/cordoctor_demo.mp4
-  - GitHub Release (`v0.1.0`): https://github.com/pandu926/cordoctor/releases/tag/v0.1.0
+- **Zero-Install Interactive HTML Workbench (Live HTTP 200):** https://htmlpreview.github.io/?https://github.com/pandu926/cordoctor/blob/main/docs/index.html (source: [`docs/index.html`](index.html))
+- **1–5 Minute Editorial Demo Video (`v0.2.0`, 1080p Narrated MP4):**
+  - Direct MP4: https://github.com/pandu926/cordoctor/releases/download/v0.2.0/cordoctor_v0.2.0_demo.mp4
+  - GitHub Release (`v0.2.0`): https://github.com/pandu926/cordoctor/releases/tag/v0.2.0
 - **OpenMinion Fork (Starred & Cloned):** https://github.com/pandu926/openminion
 - **Building Blocks Tested (`0.1.22 → 0.1.25`):** https://github.com/pandu926/cordoctor/blob/main/docs/BUILDING_BLOCKS_TESTED.md
 - **What We Learned (Actionable SDK Feedback):** https://github.com/pandu926/cordoctor/blob/main/docs/WHAT_WE_LEARNED.md
-- **Upstream Bug Report (Bonus — Confirmed):** https://github.com/openminion/openminion/issues/766
-- **Upstream Fix PR (Bonus — MERGED & SHIPPED in `openminion 0.1.23`):** https://github.com/openminion/openminion/pull/771 (`3034d440`)
+- **Upstream Bug Reports & Fix PRs (Bonus — 1 Merged & Shipped + 2 Maintainer-Verified Active PRs):**
+  - Issue [`#766`](https://github.com/openminion/openminion/issues/766) → **Merged PR [`#771`](https://github.com/openminion/openminion/pull/771)** (`3034d440`, shipped in `openminion 0.1.23`)
+  - Issue [`#1028`](https://github.com/openminion/openminion/issues/1028) → **PR [`#1033`](https://github.com/openminion/openminion/pull/1033)** (`probe_provider_session` Cortensor env overrides)
+  - Issue [`#1029`](https://github.com/openminion/openminion/issues/1029) → **PR [`#1034`](https://github.com/openminion/openminion/pull/1034)** (`session_timeline` durable approval projection)
 
 ---
 
@@ -24,8 +26,8 @@ This file contains copy-pasteable text for both your **DoraHacks BUIDL** submiss
 - **Project Name:** `CorDoctor`
 - **Tagline:** Cortensor & OpenMinion 0.1.25 Runtime Diagnostics, PoI/SLA Consensus Probing, Manifest Plugin & Approval-Gated Remediation Agent
 - **GitHub Link:** `https://github.com/pandu926/cordoctor`
-- **Demo Video Link:** `https://github.com/pandu926/cordoctor/releases/download/v0.1.0/cordoctor_demo.mp4`
-- **Interactive Workbench:** `https://pandu926.github.io/cordoctor/`
+- **Demo Video Link:** `https://github.com/pandu926/cordoctor/releases/download/v0.2.0/cordoctor_v0.2.0_demo.mp4`
+- **Interactive Workbench:** `https://htmlpreview.github.io/?https://github.com/pandu926/cordoctor/blob/main/docs/index.html`
 - **Track / Tags:** `OpenMinion 0.1 Python SDK`, `Cortensor`, `Proof-of-Inference`, `Agentic Diagnostics`, `Developer Tooling`
 
 ### Project Description (Copy-Paste Markdown)
@@ -61,13 +63,14 @@ Adds `apps/cordoctor` (`v0.2.0`, MIT License, verified on **`openminion==0.1.25`
 
 ## Key Links
 - **Standalone Repository:** https://github.com/pandu926/cordoctor
-- **Zero-Install Interactive HTML Workbench:** https://pandu926.github.io/cordoctor/ (`apps/cordoctor/docs/index.html`)
-- **Demo Video (1m 54s, 1080p narrated):** https://github.com/pandu926/cordoctor/releases/download/v0.1.0/cordoctor_demo.mp4
+- **Zero-Install Interactive HTML Workbench:** https://htmlpreview.github.io/?https://github.com/pandu926/cordoctor/blob/main/docs/index.html (`apps/cordoctor/docs/index.html`)
+- **Editorial Demo Video (`v0.2.0`, 1080p narrated):** https://github.com/pandu926/cordoctor/releases/download/v0.2.0/cordoctor_v0.2.0_demo.mp4
 - **Building Blocks Tested (`0.1.22 → 0.1.25`):** `apps/cordoctor/docs/BUILDING_BLOCKS_TESTED.md`
 - **What We Learned (Actionable SDK Feedback):** `apps/cordoctor/docs/WHAT_WE_LEARNED.md`
-- **Bonus — Merged & Shipped Upstream OpenMinion Fix PR:**
-  - Issue: https://github.com/openminion/openminion/issues/766
-  - Fix PR (Merged `3034d440`, 18/18 CI green, **shipped in `openminion 0.1.23`**): https://github.com/openminion/openminion/pull/771
+- **Bonus — Upstream OpenMinion Bug Reports & Fix PRs:**
+  - **Merged & Shipped (`openminion 0.1.23`):** Issue https://github.com/openminion/openminion/issues/766 · Fix PR https://github.com/openminion/openminion/pull/771 (`3034d440`, 18/18 CI green)
+  - **Maintainer-Verified & Open on `dev`:** Issue https://github.com/openminion/openminion/issues/1028 · Fix PR https://github.com/openminion/openminion/pull/1033
+  - **Maintainer-Verified & Open on `dev`:** Issue https://github.com/openminion/openminion/issues/1029 · Fix PR https://github.com/openminion/openminion/pull/1034
 
 ## Verification
 - **Offline & `0.1.25` SDK Contract Suite:** `pytest -m "not live" -v` → **17 passed** (no API key required)

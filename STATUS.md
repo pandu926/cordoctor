@@ -16,7 +16,10 @@
 - **Reusable OpenMinion `0.1.25` Manifest Plugin (`plugins/cordoctor_plugin.py`):** Verified SHA-256 manifest (`plugin.cordoctor.inspect_workspace` and `plugin.cordoctor.probe_poi_sla`) natively mounted via `OPENMINION_PLUGIN_PATHS` + `REGISTRAR = build_registrar(...)`.
 - **OpenMinion `0.1.25` Observability Surfaces:** Captures native `SessionTimeline` (`build_timeline` / `timeline_payload`), `group_approval_events`, `ControlPlaneAuditLog` (`durable_audit_log`), and canonical `receipt_sha256`.
 - **Zero-Install Interactive HTML Workbench (`docs/index.html`):** Self-contained single-file viewer for GitHub Pages and offline inspection.
-- **Upstream OpenMinion Contribution Shipped:** Issue [`#766`](https://github.com/openminion/openminion/issues/766) → Merged Fix PR [`#771`](https://github.com/openminion/openminion/pull/771) (`3034d440`) → Shipped in official PyPI release **`openminion 0.1.23`**.
+- **Upstream OpenMinion Contributions (1 Merged & Shipped + 2 Maintainer-Verified Active PRs):**
+  - Issue [`#766`](https://github.com/openminion/openminion/issues/766) → **Merged Fix PR [`#771`](https://github.com/openminion/openminion/pull/771)** (`3034d440`) → Shipped in official PyPI release **`openminion 0.1.23`**.
+  - Issue [`#1028`](https://github.com/openminion/openminion/issues/1028) → **Fix PR [`#1033`](https://github.com/openminion/openminion/pull/1033)** (`probe_provider_session` Cortensor env overrides across `doctor`, `/health`, `onboarding`).
+  - Issue [`#1029`](https://github.com/openminion/openminion/issues/1029) → **Fix PR [`#1034`](https://github.com/openminion/openminion/pull/1034)** (`session_timeline` durable `approval.requested` / `approval.resolved` projection).
 
 ---
 
